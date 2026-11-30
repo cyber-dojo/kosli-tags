@@ -23,58 +23,35 @@ jobs:
           fetch-depth: 1
 
       - name: Setup Kosli CLI
-        uses: kosli-dev/setup-cli-action@v2
+        uses: kosli-dev/setup-cli-action@v3
         with:
           version: ${{ vars.KOSLI_CLI_VERSION }}
 
       - name: Tag Kosli Flows
         run: |
-          kosli tag flow custom-start-points-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/custom-start-points"
-          
-          kosli tag flow dashboard-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/dashboard"
-          
-          kosli tag flow differ-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/differ"
-          
-          kosli tag flow exercises-start-points-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/exercises-start-points"
-          
-          kosli tag flow languages-start-points-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/languages-start-points"
-          
-          kosli tag flow nginx-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/nginx"
-          
-          kosli tag flow runner-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/runner"
-          
-          kosli tag flow saver-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/saver"
-          
-          kosli tag flow web-ci \
-            --set kind=build \
-            --set ci=github \
-            --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/web"
-          
-          kosli tag flow creator-ci \
-            --set kind=build \
-            --set ci=gitlab \
-            --set repo_url=https://gitlab.com/cyber-dojo/creator
+          # Every trail of a build flow deploys to aws-beta on success, so
+          # every trail is a release. ships-releases and release-trails make
+          # Kosli list each trail's SBOM vulnerabilities as a release; the
+          # glob is quoted so the shell passes it through unexpanded.
+          tag_build_flow()
+          {
+            local -r flow="${1}"
+            local -r repo="${2}"
+            kosli tag flow "${flow}" \
+              --set kind=build \
+              --set ci=github \
+              --set repo_url="${{ github.server_url }}/${{ github.repository_owner }}/${repo}" \
+              --set ships-releases=true \
+              --set release-trails='*'
+          }
+
+          tag_build_flow custom-start-points-ci    custom-start-points
+          tag_build_flow dashboard-ci              web
+          tag_build_flow differ-ci                 differ
+          tag_build_flow exercises-start-points-ci exercises-start-points
+          tag_build_flow languages-start-points-ci languages-start-points
+          tag_build_flow nginx-ci                  nginx
+          tag_build_flow runner-ci                 runner
+          tag_build_flow saver-ci                  saver
+          tag_build_flow web-ci                    web
+          tag_build_flow creator-ci                web
